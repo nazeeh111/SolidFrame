@@ -309,6 +309,13 @@ export default {
         "fabrication.enableHoles": "Enable holes",
         "fabrication.failed":
             "The part could not be built. Check the dimensions and hole layout, then try again.",
+        "fabrication.fitPitches": "Use suggested spacing",
+        "fabrication.fitPreview": "Suggested hole layout",
+        "fabrication.fitNote":
+            "Only the listed spacings would change. The solid stays unchanged until you apply the draft.",
+        "fabrication.fitWarning": "Review the spacing to keep 0.5 mm clearance.",
+        "fabrication.fitApplied": "Spacing updated in the draft. Review the layout before applying.",
+        "fabrication.minimumGap": "Smallest gap",
         "fabrication.height": "Height",
         "fabrication.horizontal": "Horizontal face",
         "fabrication.kind": "Part type",

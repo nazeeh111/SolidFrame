@@ -95,8 +95,7 @@ function readGrid(value: unknown, fallback: HoleGrid, active: boolean): Result<H
     });
 }
 
-/** Validate the complete coupled layout before any native kernel call. Also strips unknown saved fields. */
-export function validateFabricationParameters(value: unknown): Result<FabricationParameters> {
+function readParameters(value: unknown): Result<FabricationParameters> {
     if (!record(value) || (value["kind"] !== "plate" && value["kind"] !== "bracket")) {
         return Result.err("Choose a rectangular plate or right-angle bracket.");
     }
@@ -112,7 +111,7 @@ export function validateFabricationParameters(value: unknown): Result<Fabricatio
     const thickness = value["thickness"] as number;
     if (
         value["kind"] === "bracket" &&
-        (length - thickness < FABRICATION_MIN_WEB || height - thickness < FABRICATION_MIN_WEB)
+        (units(length) - units(thickness) < WEB || units(height) - units(thickness) < WEB)
     ) {
         return Result.err("Bracket length and total height must exceed thickness by at least 0.5 mm.");
     }
@@ -129,31 +128,107 @@ export function validateFabricationParameters(value: unknown): Result<Fabricatio
         horizontal: horizontal.value,
         vertical: vertical.value,
     };
+    return Result.ok(parameters);
+}
+
+type Flange = "horizontal" | "vertical";
+type Pitch = "pitchX" | "pitchY";
+
+export interface PitchChange {
+    flange: Flange;
+    axis: Pitch;
+    from: number;
+    to: number;
+}
+
+export interface FabricationLayout {
+    parameters: FabricationParameters;
+    changes: PitchChange[];
+}
+
+// Validated dimensions are 0.5–2,000 mm, so String(value) is fixed-point
+// with at most 17 significant digits. Compare the entered decimal lengths,
+// not floating subtraction such as 1.2 - 0.7 at the exact 0.5 boundary.
+function units(value: number): bigint {
+    const [whole, fraction = ""] = String(value).split(".");
+    return BigInt(whole + fraction.padEnd(17, "0"));
+}
+
+const WEB = units(FABRICATION_MIN_WEB);
+
+function millimetres(ticks: bigint): number {
+    return Number(`${ticks}e-17`);
+}
+
+function fittedPitch(minimum: bigint, maximum: bigint, tight: boolean): number | undefined {
+    // Prefer a readable thousandth of a millimetre, rounding inward.
+    // Narrow intervals may require more digits. Check the round trip to the
+    // exact same numeric representation the native document will store.
+    for (let step = 10n ** 14n; step > 0n; step /= 10n) {
+        const count = tight ? (minimum + step - 1n) / step : maximum / step;
+        const candidate = millimetres(count * step);
+        const actual = units(candidate);
+        if (actual >= minimum && actual <= maximum) return candidate;
+    }
+    return undefined;
+}
+
+/** Return an explicitly proposed draft. No caller-owned parameters are modified. */
+export function reviewFabricationLayout(value: unknown): Result<FabricationLayout> {
+    const read = readParameters(value);
+    if (!read.isOk) return Result.err(read.error);
+    const parameters = read.value;
+    const changes: PitchChange[] = [];
+    const offset = parameters.kind === "bracket" ? units(parameters.thickness) : 0n;
     let holes = 0;
     for (const flange of ["horizontal", "vertical"] as const) {
         if (flange === "vertical" && parameters.kind === "plate") continue;
         const grid = parameters[flange];
         if (!grid.enabled) continue;
         holes += grid.columns * grid.rows;
-        const span =
-            (flange === "horizontal" ? length : height) - (parameters.kind === "bracket" ? thickness : 0);
-        if (
-            (grid.columns > 1 && grid.pitchX - grid.diameter < FABRICATION_MIN_WEB) ||
-            (grid.rows > 1 && grid.pitchY - grid.diameter < FABRICATION_MIN_WEB)
-        ) {
-            return Result.err("Leave at least 0.5 mm of stock between neighboring holes.");
+        if (holes > FABRICATION_MAX_HOLES) {
+            return Result.err("Use at most 32 holes across both flange layouts.");
         }
-        if (
-            (grid.columns - 1) * grid.pitchX + grid.diameter + 2 * FABRICATION_MIN_WEB > width ||
-            (grid.rows - 1) * grid.pitchY + grid.diameter + 2 * FABRICATION_MIN_WEB > span
-        ) {
-            return Result.err(
-                `${flange === "horizontal" ? "Horizontal" : "Vertical"} holes need at least 0.5 mm clearance from every edge and the bracket corner.`,
-            );
+        const extent = flange === "horizontal" ? parameters.length : parameters.height;
+        const diameter = units(grid.diameter);
+        const minimum = diameter + WEB;
+        for (const axis of ["pitchX", "pitchY"] as const) {
+            const gaps = BigInt((axis === "pitchX" ? grid.columns : grid.rows) - 1);
+            const span = axis === "pitchX" ? units(parameters.width) : units(extent) - offset;
+            const room = span - diameter - 2n * WEB;
+            if (room < gaps * minimum) {
+                const dimension = axis === "pitchX" ? "width" : flange === "horizontal" ? "length" : "height";
+                const stock = diameter + 2n * WEB + gaps * minimum + (axis === "pitchX" ? 0n : offset);
+                return Result.err(
+                    `The ${flange} grid needs ${dimension} ≥ ${millimetres(stock)} mm for 0.5 mm clearance. Reduce the count or diameter, or increase the stock.`,
+                );
+            }
+            if (gaps === 0n) continue;
+            const pitch = units(grid[axis]);
+            const maximum = room / gaps;
+            if (minimum <= pitch && pitch <= maximum) continue;
+            const to = fittedPitch(minimum, maximum, pitch < minimum);
+            if (to === undefined) return Result.err("No representable spacing fits. Increase the stock.");
+            changes.push({ flange, axis, from: grid[axis], to });
+            grid[axis] = to;
         }
     }
-    if (holes > FABRICATION_MAX_HOLES) return Result.err("Use at most 32 holes across both flange layouts.");
-    return Result.ok(parameters);
+    return Result.ok({ parameters, changes });
+}
+
+/** Only an already valid configuration can enter the geometry kernel. */
+export function validateFabricationParameters(value: unknown): Result<FabricationParameters> {
+    const review = reviewFabricationLayout(value);
+    if (!review.isOk) return Result.err(review.error);
+    const first = review.value.changes[0];
+    if (first) {
+        return Result.err(
+            first.from < first.to
+                ? "Leave at least 0.5 mm of stock between neighboring holes."
+                : "Hole layouts need at least 0.5 mm clearance from each edge and the bracket corner.",
+        );
+    }
+    return Result.ok(review.value.parameters);
 }
 
 /** Coordinates in the flange's own drawing: x across width, y along length or total height. */

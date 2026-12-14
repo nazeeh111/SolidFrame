@@ -154,3 +154,50 @@ test("cancel discards edits and document shortcuts do not receive input keys", a
         document.removeEventListener("keydown", shortcut);
     }
 });
+
+test("suggestions are visible drafts and never submit a part on their own", async () => {
+    const callback = rs.fn(async (_p: FabricationParameters) => Result.ok(true));
+    const closed = showFabricationDialog(defaultFabricationParameters("bracket"), "create", callback);
+    const fit = dialog().querySelector<HTMLButtonElement>("[data-fit-pitches]");
+    expect(fit).not.toBeNull();
+    expect(fit!.hidden).toBe(true);
+    setNumber("horizontal.columns", "3");
+    setNumber("vertical.rows", "3");
+    expect(fit!.hidden).toBe(false);
+    expect(input("horizontal.pitchX").value).toBe("60");
+    expect(input("vertical.pitchY").value).toBe("30");
+    expect(input("horizontal.pitchX").getAttribute("aria-invalid")).toBe("true");
+    expect(dialog().querySelectorAll("aside circle")).toHaveLength(12);
+    expect(dialog().querySelector("aside")?.textContent).toContain("60 → 45.5 mm");
+    submit();
+    expect(callback).not.toHaveBeenCalled();
+    fit!.click();
+    expect(input("horizontal.pitchX").value).toBe("45.5");
+    expect(input("vertical.pitchY").value).toBe("22.5");
+    expect(input("horizontal.pitchX").hasAttribute("aria-invalid")).toBe(false);
+    expect(document.activeElement).toBe(input("horizontal.pitchX"));
+    expect(callback).not.toHaveBeenCalled();
+    expect(fit!.hidden).toBe(true);
+    submit();
+    await closed;
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0][0].vertical.pitchY).toBe(22.5);
+});
+
+test("a stale pitch action cannot replace an impossible draft", async () => {
+    const callback = rs.fn(async (_p: FabricationParameters) => Result.ok(true));
+    const closed = showFabricationDialog(defaultFabricationParameters(), "create", callback);
+    setNumber("horizontal.columns", "3");
+    const fit = dialog().querySelector<HTMLButtonElement>("[data-fit-pitches]");
+    expect(fit).not.toBeNull();
+    expect(fit!.hidden).toBe(false);
+    input("width").value = "9";
+    fit!.click();
+    expect(fit!.hidden).toBe(true);
+    expect(input("horizontal.pitchX").value).toBe("60");
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain("26 mm");
+    expect(dialog().querySelectorAll("aside svg")).toHaveLength(0);
+    dialog().close();
+    await closed;
+    expect(callback).not.toHaveBeenCalled();
+});
