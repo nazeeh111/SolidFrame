@@ -267,6 +267,16 @@ export default {
         "fabrication.enableHoles": "Добавить отверстия",
         "fabrication.failed":
             "Не удалось построить деталь. Проверьте размеры и расположение отверстий, затем повторите попытку.",
+        "fabrication.fitPitches": "Принять предложенный шаг",
+        "fabrication.fitPreview": "Предложенная схема отверстий",
+        "fabrication.fitNote": "Изменится только указанный шаг. Тело изменится после применения параметров.",
+        "fabrication.fitStock":
+            "Для зазора 0,5 мм увеличьте заготовку или уменьшите число или диаметр отверстий.",
+        "fabrication.fieldsRestored":
+            "При отключении незаполненных полей восстановлены их последние допустимые значения.",
+        "fabrication.fitWarning": "Проверьте шаг, чтобы сохранить зазор 0,5 мм.",
+        "fabrication.fitApplied": "Шаг в эскизе изменён. Проверьте схему перед применением.",
+        "fabrication.minimumGap": "Минимальный зазор",
         "fabrication.height": "Высота",
         "fabrication.horizontal": "Горизонтальная грань",
         "fabrication.kind": "Тип детали",

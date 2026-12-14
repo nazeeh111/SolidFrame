@@ -6,7 +6,8 @@ import {
     type FabricationParameters,
     fabricationHoleCenters,
     type HoleGrid,
-    validateFabricationParameters,
+    type PitchChange,
+    reviewFabricationLayout,
 } from "../bodys/fabricationParameters";
 import style from "./fabricationDialog.module.css";
 
@@ -55,6 +56,7 @@ export function showFabricationDialog(
     dimensionsLegend.textContent = I18n.translate("fabrication.dimensions");
     dimensions.append(dimensionsLegend);
     const inputs = new Map<string, HTMLInputElement>();
+    const lastValid = new Map<HTMLInputElement, string>();
     const kind = document.createElement("select");
     kind.id = `${id}-kind`;
     kind.name = "kind";
@@ -79,6 +81,7 @@ export function showFabricationDialog(
         input.inputMode = count ? "numeric" : "decimal";
         input.required = true;
         inputs.set(name, input);
+        lastValid.set(input, input.value);
         return field(key, input, I18n.translate(count ? "fabrication.count" : "fabrication.mm"));
     }
 
@@ -124,6 +127,7 @@ export function showFabricationDialog(
     fields.append(horizontal, vertical);
     const preview = document.createElement("aside");
     preview.className = style.preview;
+    preview.id = `${id}-preview`;
     preview.setAttribute("aria-label", I18n.translate("fabrication.preview"));
     body.append(fields, preview);
     const footer = document.createElement("footer");
@@ -146,8 +150,15 @@ export function showFabricationDialog(
     apply.className = style.primary;
     const actionKey = mode === "create" ? "fabrication.create" : "fabrication.apply";
     apply.textContent = I18n.translate(actionKey);
-    actions.append(cancel, apply);
-    footer.append(error, actions);
+    const fit = document.createElement("button");
+    fit.type = "button";
+    fit.dataset["fitPitches"] = "";
+    fit.textContent = I18n.translate("fabrication.fitPitches");
+    const feedback = document.createElement("p");
+    feedback.className = style.feedback;
+    feedback.setAttribute("role", "status");
+    actions.append(cancel, fit, apply);
+    footer.append(error, feedback, actions);
     form.append(header, body, footer);
     dialog.append(form);
     let busy = false;
@@ -175,10 +186,25 @@ export function showFabricationDialog(
         };
     }
 
-    function updateDraft(): void {
+    // Disabled controls no longer participate in browser validity checks.
+    // Restore only incomplete fields before disabling, retaining valid edits.
+    function activate(input: HTMLInputElement, active: boolean): void {
+        if (!input.disabled) {
+            if (input.validity.valid) lastValid.set(input, input.value);
+            else if (!active) {
+                input.value = lastValid.get(input)!;
+                restored = true;
+            }
+        }
+        input.disabled = !active;
+    }
+
+    let restored = false;
+    function updateDraft(event?: Event) {
+        if (event?.target instanceof HTMLInputElement && event.target.type === "number") restored = false;
         const bracket = kind.value === "bracket";
         heightField.hidden = !bracket;
-        inputs.get("height")!.disabled = !bracket;
+        activate(inputs.get("height")!, bracket);
         vertical.hidden = !bracket;
         for (const [flange, grid] of [
             ["horizontal", horizontal],
@@ -187,14 +213,52 @@ export function showFabricationDialog(
             const enabled = inputs.get(`${flange}.enabled`)!;
             enabled.disabled = flange === "vertical" && !bracket;
             for (const input of grid.querySelectorAll<HTMLInputElement>('input[type="number"]')) {
-                input.disabled = enabled.disabled || !enabled.checked;
+                activate(input, !enabled.disabled && enabled.checked);
             }
         }
-        const parameters = readParameters();
-        const validation = validateFabricationParameters(parameters);
-        error.textContent = validation.isOk ? "" : validation.error;
-        renderPreview(preview, validation.isOk ? validation.value : undefined);
+        const review = reviewFabricationLayout(readParameters(), (flange, dimension, minimum) => {
+            const side = I18n.translate(`fabrication.${flange}`);
+            const size = I18n.translate(`fabrication.${dimension}`);
+            return `${side} · ${size} ≥ ${minimum} ${I18n.translate("fabrication.mm")}. ${I18n.translate("fabrication.fitStock")}`;
+        });
+        const changes = review.isOk ? review.value.changes : [];
+        fit.hidden = changes.length === 0;
+        if (fit.hidden) fit.removeAttribute("aria-describedby");
+        else fit.setAttribute("aria-describedby", `${preview.id}-changes`);
+        feedback.textContent = restored ? I18n.translate("fabrication.fieldsRestored") : "";
+        error.textContent = !review.isOk
+            ? review.error
+            : changes.length
+              ? I18n.translate("fabrication.fitWarning")
+              : "";
+        for (const [name, input] of inputs) {
+            const correction = changes.some((c) => name === `${c.flange}.${c.axis}`);
+            if (correction) {
+                input.setAttribute("aria-invalid", "true");
+                input.setAttribute("aria-describedby", error.id);
+            } else {
+                input.removeAttribute("aria-invalid");
+                input.removeAttribute("aria-describedby");
+            }
+        }
+        renderPreview(preview, review.isOk ? review.value.parameters : undefined, changes);
+        return review;
     }
+
+    fit.addEventListener("click", () => {
+        if (busy) return;
+        // Read again so a late event cannot apply an obsolete proposal.
+        const review = updateDraft();
+        if (!review.isOk || !review.value.changes.length) return;
+        const fields = review.value.changes.map(({ flange, axis, to }) => {
+            const input = inputs.get(`${flange}.${axis}`)!;
+            input.value = String(to);
+            return input;
+        });
+        updateDraft();
+        feedback.textContent = I18n.translate("fabrication.fitApplied");
+        fields[0].focus();
+    });
 
     form.addEventListener("input", updateDraft);
     form.addEventListener("change", updateDraft);
@@ -211,10 +275,11 @@ export function showFabricationDialog(
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (busy) return;
-        const validation = validateFabricationParameters(readParameters());
-        if (!validation.isOk) {
-            error.textContent = validation.error;
-            const invalid = form.querySelector<HTMLInputElement>("input:enabled:invalid");
+        const review = updateDraft();
+        if (!review.isOk || review.value.changes.length) {
+            const invalid = form.querySelector<HTMLInputElement>(
+                'input:enabled:invalid, input[aria-invalid="true"]',
+            );
             (invalid ?? error).focus();
             return;
         }
@@ -235,7 +300,7 @@ export function showFabricationDialog(
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
         try {
-            const result = await submit(validation.value);
+            const result = await submit(review.value.parameters);
             if (result.isOk && result.value) {
                 dialog.close();
             } else {
@@ -274,11 +339,32 @@ function field(key: I18nKeys, control: HTMLInputElement | HTMLSelectElement, uni
     return label;
 }
 
-function renderPreview(container: HTMLElement, parameters?: FabricationParameters): void {
+function renderPreview(
+    container: HTMLElement,
+    parameters: FabricationParameters | undefined,
+    changes: PitchChange[],
+): void {
     container.replaceChildren();
     const title = document.createElement("h3");
-    title.textContent = I18n.translate("fabrication.preview");
+    title.textContent = I18n.translate(changes.length ? "fabrication.fitPreview" : "fabrication.preview");
     container.append(title);
+    if (changes.length) {
+        const list = document.createElement("ul");
+        list.className = style.proposals;
+        list.id = `${container.id}-changes`;
+        for (const change of changes) {
+            const row = document.createElement("li");
+            const label = document.createElement("span");
+            label.textContent = `${I18n.translate(`fabrication.${change.flange}`)} · ${I18n.translate(`fabrication.${change.axis}`)}`;
+            const numbers = document.createElement("strong");
+            numbers.textContent = `${change.from} → ${change.to} mm`;
+            row.append(label, numbers);
+            list.append(row);
+        }
+        const note = document.createElement("p");
+        note.textContent = I18n.translate("fabrication.fitNote");
+        container.append(list, note);
+    }
     if (!parameters) {
         const invalid = document.createElement("p");
         invalid.textContent = I18n.translate("fabrication.previewInvalid");
@@ -330,6 +416,19 @@ function renderPreview(container: HTMLElement, parameters?: FabricationParameter
         const caption = document.createElement("figcaption");
         caption.className = style.caption;
         caption.textContent = `${I18n.translate(`fabrication.${flange}`)} · ${parameters.width} × ${span} mm`;
+        const grid = parameters[flange];
+        if (grid.enabled) {
+            const free = span - (parameters.kind === "bracket" ? parameters.thickness : 0);
+            const gap = Math.min(
+                (parameters.width - (grid.columns - 1) * grid.pitchX - grid.diameter) / 2,
+                (free - (grid.rows - 1) * grid.pitchY - grid.diameter) / 2,
+                grid.columns > 1 ? grid.pitchX - grid.diameter : Infinity,
+                grid.rows > 1 ? grid.pitchY - grid.diameter : Infinity,
+            );
+            const gapLabel = document.createElement("span");
+            gapLabel.textContent = `${I18n.translate("fabrication.minimumGap")} ≈ ${Number(gap.toFixed(3))} mm`;
+            caption.append(gapLabel);
+        }
         const figure = document.createElement("figure");
         figure.className = style.figure;
         figure.append(svg, caption);

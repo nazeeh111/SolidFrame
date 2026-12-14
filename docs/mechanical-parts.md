@@ -20,6 +20,25 @@ Defaults are a 100 × 80 × 6 mm plate with four Ø8 mm holes at 60 × 40 mm pit
 
 The [illustrated bracket](presentation/bracket.png) uses the dimensions and hole grids in that native file. Its 6 mm stock has two Ø8 mm hole grids, pitched 60 × 40 mm on the horizontal flange and 60 × 30 mm on the vertical flange. Both orthographic drawings use the same scale. The 3D view is an isometric technical illustration of the saved parameters. The actual solid is rebuilt by OpenCascade when the file opens. [Figure source and file identities](presentation/bracket-manifest.json).
 
+## Review a 12-hole layout
+
+Start from the default **L-bracket**, 100 × 80 × 60 mm with 6 mm stock. Change **Columns** on the horizontal face to 3 and **Rows** on the vertical face to 3. The old pitches would push holes past the stock. **Suggested hole layout** draws a feasible draft and lists each affected axis.
+
+| Face | Grid | Spacing to review | Spacing kept |
+| --- | --- | --- | --- |
+| Horizontal | 3 × 2 | Columns 60 → 45.5 mm | Rows 40 mm |
+| Vertical | 2 × 3 | Rows 30 → 22.5 mm | Columns 60 mm |
+
+Choose **Use suggested spacing** to copy both pitches into the form. Focus moves to the first edited field. The stock, counts, diameters and all other pitches stay put. Choose **Create part** or **Apply changes** to build a solid. Cancel discards the draft. You can enter your own pitches instead.
+
+Disabling a hole grid retains its counts and dimensions. If you clear a field or enter an invalid number, disabling the grid restores that field’s last valid value and announces the recovery. Changing a bracket to a plate does the same for total height and the hidden vertical grid. Saved parameters must contain finite dimensions and whole counts even for hidden grids. Clearance is checked when a grid is active.
+
+Each resulting grid has a minimum geometric gap of 0.5 mm. The expected volume is `100 × 6 × (80 + 60 − 6) − 12 × π × 4² × 6 ≈ 76,780.885 mm³`. The browser check in [scripts/test-spacing.cjs](../scripts/test-spacing.cjs) compares this value with the actual OpenCascade solid.
+
+A centered line of `n` holes with diameter `d` and usable span `s` needs a pitch of at least `d + 0.5` and at most `(s − d − 1) / (n − 1)` when `n > 1`. Across a bracket face use its full width. Along the face subtract the adjoining flange thickness. The editor checks the decimals stored in the document and rounds proposed pitches inward to 0.001 mm, using finer digits if necessary. If rounding skips the only number that fits, the editor searches the decimal interval and checks the stored value against both bounds. For a single hole only edge clearance applies. If no pitch works, reduce the count or diameter, or increase the stock. For example, three Ø8 mm holes need at least 26 mm of width.
+
+The two axes follow the familiar spacing convention of [Fusion rectangular patterns](https://help.autodesk.com/cloudhelp/ENU/Fusion-Model/files/GUID-9622573F-06FA-462F-AFA7-97CD0C7AA0C9.htm) and [Onshape linear patterns](https://cad.onshape.com/help/Content/PartStudio/linear_pattern.htm). SolidFrame centers the grid and derives the limits from its own stock geometry. Showing the correction before changing fields follows [WCAG error suggestion guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html).
+
 ## Geometry
 
 A plate is rectangular stock with a centered grid of round through holes. A bracket is an ideal sharp right-angle solid with separate hole grids on its horizontal and vertical flanges. The bracket height includes the base thickness. Grids are centered in the usable flange area, clear of the inside corner.

@@ -11,7 +11,7 @@ Draw a constrained sketch, build a solid, and keep its dimensions editable. Soli
   <img src="docs/presentation/bracket.png" width="960" alt="The saved 100 × 80 × 60 mm SolidFrame bracket in isometric, plan and elevation views. The 6 mm stock has four 8 mm through holes on each flange. Plan and elevation share a scale, and the shaded strips mark the adjoining flange.">
 </picture>
 
-The bracket stores its stock dimensions and two hole grids in one native part. Edit a grid, check both flanges at the same scale, and apply the new geometry together. [View the editable bracket file](docs/presentation/drilled-bracket.cd). To save it, use **Download raw file** in GitHub’s file toolbar.
+The bracket stores its stock dimensions and two hole grids in one native part. [Try a 12-hole version](docs/mechanical-parts.md#review-a-12-hole-layout) by changing two counts. Compare both flanges at the same scale, check the suggested spacing, then apply one edit. [View the editable bracket file](docs/presentation/drilled-bracket.cd). To save it, use **Download raw file** in GitHub’s file toolbar.
 
 ## A modeling workspace
 

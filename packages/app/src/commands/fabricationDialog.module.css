@@ -72,6 +72,7 @@
     flex-direction: column;
     gap: 7px;
     min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 12px;
 }
 .field input,
@@ -80,7 +81,7 @@
     width: 100%;
     min-height: 37px;
     padding: 8px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--foreground-secondary-color);
     border-radius: 4px;
     background: var(--panel-background-color);
     color: var(--foreground-color);
@@ -98,8 +99,8 @@
     font-size: 12px;
 }
 .toggle input {
-    width: 16px;
-    height: 16px;
+    width: 24px;
+    height: 24px;
     accent-color: var(--primary-color);
 }
 .preview {
@@ -154,7 +155,9 @@
 }
 .error {
     margin: 0 0 10px;
-    color: var(--error-color, #d94a4a);
+    border-inline-start: 3px solid var(--error-color, #c25638);
+    padding-inline-start: 10px;
+    color: var(--foreground-color);
     font-size: 12px;
     line-height: 1.5;
 }
@@ -187,31 +190,96 @@
     opacity: 0.55;
     cursor: wait;
 }
-.root :is(input, select, button):focus-visible {
+.root :is(input, select, button, [role="alert"]):focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
 }
 .root [hidden] {
     display: none;
 }
+@media (min-width: 641px) and (min-height: 800px) {
+    .preview {
+        position: sticky;
+        top: 0;
+    }
+}
+.proposals {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+.proposals li {
+    padding: 8px 10px;
+    border-inline-start: 3px solid var(--primary-color);
+    color: var(--foreground-color);
+    background: var(--background-color);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.proposals strong,
+.caption span {
+    display: block;
+    margin-top: 4px;
+    color: var(--primary-color);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.field input[aria-invalid="true"] {
+    border-width: 2px;
+    border-color: var(--error-color, #c25638);
+}
+.feedback {
+    margin: 0 0 10px;
+    color: var(--foreground-color);
+    font-size: 13px;
+}
+.feedback:empty {
+    display: none;
+}
+.actions button[data-fit-pitches] {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    font-weight: 600;
+}
 @media (max-width: 640px) {
     .header,
     .footer {
-        padding: 16px;
+        padding: 12px 14px;
+    }
+    .header h2 {
+        font-size: 18px;
     }
     .body {
         grid-template-columns: minmax(0, 1fr);
         padding: 16px;
         gap: 18px;
+        scroll-padding-block: 12px;
     }
     .field input,
     .field select {
         font-size: 16px;
     }
+    .field input,
+    .field select,
+    .actions button {
+        min-height: 42px;
+    }
+    .actions {
+        gap: 6px;
+    }
+    .actions button {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+    }
 }
-@media (min-width: 641px) and (min-height: 800px) {
-    .preview {
-        position: sticky;
-        top: 0;
+@media (max-height: 500px) {
+    .form {
+        display: block;
+        overflow-y: auto;
+    }
+    .body {
+        overflow: visible;
     }
 }

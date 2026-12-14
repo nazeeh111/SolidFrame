@@ -226,6 +226,18 @@ export default {
         "fabrication.enableHoles": "Ativar furos",
         "fabrication.failed":
             "Não foi possível gerar a peça. Verifique as dimensões e a disposição dos furos e tente novamente.",
+        "fabrication.fitPitches": "Usar espaçamento sugerido",
+        "fabrication.fitPreview": "Furação sugerida",
+        "fabrication.fitNote":
+            "Só os espaçamentos indicados mudariam. O sólido fica igual até você aplicar o rascunho.",
+        "fabrication.fitStock":
+            "Para manter 0,5 mm de folga, aumente a peça ou reduza a quantidade ou o diâmetro dos furos.",
+        "fabrication.fieldsRestored":
+            "Os campos incompletos voltaram aos últimos valores válidos ao serem desativados.",
+        "fabrication.fitWarning": "Revise o espaçamento para manter 0,5 mm de folga.",
+        "fabrication.fitApplied":
+            "Espaçamento atualizado no rascunho. Confira a disposição antes de aplicar.",
+        "fabrication.minimumGap": "Menor folga",
         "fabrication.height": "Altura",
         "fabrication.horizontal": "Face horizontal",
         "fabrication.kind": "Tipo de peça",
