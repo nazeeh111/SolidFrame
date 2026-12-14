@@ -8,7 +8,6 @@ import {
     type HoleGrid,
     type PitchChange,
     reviewFabricationLayout,
-    validateFabricationParameters,
 } from "../bodys/fabricationParameters";
 import style from "./fabricationDialog.module.css";
 
@@ -57,6 +56,7 @@ export function showFabricationDialog(
     dimensionsLegend.textContent = I18n.translate("fabrication.dimensions");
     dimensions.append(dimensionsLegend);
     const inputs = new Map<string, HTMLInputElement>();
+    const lastValid = new Map<HTMLInputElement, string>();
     const kind = document.createElement("select");
     kind.id = `${id}-kind`;
     kind.name = "kind";
@@ -81,6 +81,7 @@ export function showFabricationDialog(
         input.inputMode = count ? "numeric" : "decimal";
         input.required = true;
         inputs.set(name, input);
+        lastValid.set(input, input.value);
         return field(key, input, I18n.translate(count ? "fabrication.count" : "fabrication.mm"));
     }
 
@@ -185,10 +186,25 @@ export function showFabricationDialog(
         };
     }
 
-    function updateDraft(): void {
+    // Disabled controls no longer participate in browser validity checks.
+    // Restore only incomplete fields before disabling, retaining valid edits.
+    function activate(input: HTMLInputElement, active: boolean): void {
+        if (!input.disabled) {
+            if (input.validity.valid) lastValid.set(input, input.value);
+            else if (!active) {
+                input.value = lastValid.get(input)!;
+                restored = true;
+            }
+        }
+        input.disabled = !active;
+    }
+
+    let restored = false;
+    function updateDraft(event?: Event) {
+        if (event?.target instanceof HTMLInputElement && event.target.type === "number") restored = false;
         const bracket = kind.value === "bracket";
         heightField.hidden = !bracket;
-        inputs.get("height")!.disabled = !bracket;
+        activate(inputs.get("height")!, bracket);
         vertical.hidden = !bracket;
         for (const [flange, grid] of [
             ["horizontal", horizontal],
@@ -197,15 +213,19 @@ export function showFabricationDialog(
             const enabled = inputs.get(`${flange}.enabled`)!;
             enabled.disabled = flange === "vertical" && !bracket;
             for (const input of grid.querySelectorAll<HTMLInputElement>('input[type="number"]')) {
-                input.disabled = enabled.disabled || !enabled.checked;
+                activate(input, !enabled.disabled && enabled.checked);
             }
         }
-        const review = reviewFabricationLayout(readParameters());
+        const review = reviewFabricationLayout(readParameters(), (flange, dimension, minimum) => {
+            const side = I18n.translate(`fabrication.${flange}`);
+            const size = I18n.translate(`fabrication.${dimension}`);
+            return `${side} · ${size} ≥ ${minimum} ${I18n.translate("fabrication.mm")}. ${I18n.translate("fabrication.fitStock")}`;
+        });
         const changes = review.isOk ? review.value.changes : [];
         fit.hidden = changes.length === 0;
         if (fit.hidden) fit.removeAttribute("aria-describedby");
         else fit.setAttribute("aria-describedby", `${preview.id}-changes`);
-        feedback.textContent = "";
+        feedback.textContent = restored ? I18n.translate("fabrication.fieldsRestored") : "";
         error.textContent = !review.isOk
             ? review.error
             : changes.length
@@ -222,16 +242,14 @@ export function showFabricationDialog(
             }
         }
         renderPreview(preview, review.isOk ? review.value.parameters : undefined, changes);
+        return review;
     }
 
     fit.addEventListener("click", () => {
         if (busy) return;
         // Read again so a late event cannot apply an obsolete proposal.
-        const review = reviewFabricationLayout(readParameters());
-        if (!review.isOk || !review.value.changes.length) {
-            updateDraft();
-            return;
-        }
+        const review = updateDraft();
+        if (!review.isOk || !review.value.changes.length) return;
         const fields = review.value.changes.map(({ flange, axis, to }) => {
             const input = inputs.get(`${flange}.${axis}`)!;
             input.value = String(to);
@@ -257,9 +275,8 @@ export function showFabricationDialog(
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (busy) return;
-        const validation = validateFabricationParameters(readParameters());
-        if (!validation.isOk) {
-            error.textContent = validation.error;
+        const review = updateDraft();
+        if (!review.isOk || review.value.changes.length) {
             const invalid = form.querySelector<HTMLInputElement>(
                 'input:enabled:invalid, input[aria-invalid="true"]',
             );
@@ -283,7 +300,7 @@ export function showFabricationDialog(
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
         try {
-            const result = await submit(validation.value);
+            const result = await submit(review.value.parameters);
             if (result.isOk && result.value) {
                 dialog.close();
             } else {

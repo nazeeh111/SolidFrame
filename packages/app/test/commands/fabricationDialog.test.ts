@@ -1,7 +1,8 @@
 // Part of the Chili3d Project, under the AGPL-3.0 License.
 // See LICENSE file in the project root for full license information.
 
-import { Result } from "@chili3d/core";
+import { I18n, Result } from "@chili3d/core";
+import { en, ptBr, ru, zhCn } from "@chili3d/i18n";
 import { afterEach, beforeEach, expect, rs, test } from "@rstest/core";
 import {
     defaultFabricationParameters,
@@ -54,7 +55,9 @@ test("draft validation prevents submission, then correction submits and restores
     submit();
     expect(callback).not.toHaveBeenCalled();
     expect(dialog().open).toBe(true);
-    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain("clearance");
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(
+        "fabrication.horizontal · fabrication.width ≥ 17.5 fabrication.mm. fabrication.fitStock",
+    );
     setNumber("width", "120");
     submit();
     await closed;
@@ -103,7 +106,7 @@ test("busy submission blocks duplicate work and Escape cancellation until it fin
     await closed;
 });
 
-test("bracket and hole toggles update the drawing and ignore inactive invalid values", async () => {
+test("bracket and hole toggles update the drawing and restore valid disabled fields", async () => {
     const callback = rs.fn(async (_parameters: FabricationParameters) => Result.ok(true));
     const closed = showFabricationDialog(defaultFabricationParameters(), "create", callback);
     expect(dialog().querySelectorAll('svg[role="img"]')).toHaveLength(1);
@@ -135,6 +138,7 @@ test("bracket and hole toggles update the drawing and ignore inactive invalid va
     submit();
     await closed;
     expect(callback.mock.calls[0][0].vertical.enabled).toBe(false);
+    expect(callback.mock.calls[0][0].vertical.rows).toBe(2);
     expect(callback.mock.calls[0][0].kind).toBe("bracket");
 });
 
@@ -195,9 +199,65 @@ test("a stale pitch action cannot replace an impossible draft", async () => {
     fit!.click();
     expect(fit!.hidden).toBe(true);
     expect(input("horizontal.pitchX").value).toBe("60");
-    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain("26 mm");
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(
+        "fabrication.horizontal · fabrication.width ≥ 26 fabrication.mm. fabrication.fitStock",
+    );
     expect(dialog().querySelectorAll("aside svg")).toHaveLength(0);
     dialog().close();
     await closed;
     expect(callback).not.toHaveBeenCalled();
+});
+
+test("reopen an inactive custom grid after fitting a different flange", async () => {
+    const p = defaultFabricationParameters("bracket");
+    p.vertical = { ...p.vertical, columns: 4, pitchX: 20 };
+    const save = rs.fn(async (_parameters: FabricationParameters) => Result.ok(true));
+    const closed = showFabricationDialog(p, "edit", save);
+    setNumber("vertical.columns", "");
+    setNumber("vertical.pitchX", "");
+    input("vertical.enabled").click();
+    expect(input("vertical.columns").value).toBe("4");
+    expect(input("vertical.pitchX").value).toBe("20");
+    expect(dialog().querySelector('[role="status"]')?.textContent).toContain("fabrication.fieldsRestored");
+    setNumber("horizontal.columns", "3");
+    dialog().querySelector<HTMLButtonElement>("[data-fit-pitches]")!.click();
+    submit();
+    await closed;
+    expect(save).toHaveBeenCalledTimes(1);
+    const saved = save.mock.calls[0][0];
+    expect(saved.vertical).toEqual({ ...p.vertical, enabled: false });
+    expect(saved.horizontal.pitchX).toBe(45.5);
+    const reopened = showFabricationDialog(saved, "edit", save);
+    input("vertical.enabled").click();
+    expect(input("vertical.columns").disabled).toBe(false);
+    expect(input("vertical.columns").value).toBe("4");
+    expect(input("vertical.pitchX").value).toBe("20");
+    submit();
+    await reopened;
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1][0].vertical).toEqual(p.vertical);
+});
+
+test.each([en, ptBr, ru, zhCn])("localizes the impossible stock correction in $language", async (locale) => {
+    const language = rs
+        .spyOn(I18n, "translate")
+        .mockImplementation((key, ...args) => I18n.translateLanguage(locale, key, ...args));
+    try {
+        const closed = showFabricationDialog(defaultFabricationParameters(), "edit", async () =>
+            Result.ok(true),
+        );
+        setNumber("horizontal.columns", "3");
+        setNumber("width", "9");
+        submit();
+        const { translation } = locale;
+        const alert = dialog().querySelector('[role="alert"]')!.textContent;
+        expect(alert).toContain(translation["fabrication.horizontal"]);
+        expect(alert).toContain(translation["fabrication.width"]);
+        expect(alert).toContain(`≥ 26 ${translation["fabrication.mm"]}`);
+        expect(alert).toContain(translation["fabrication.fitStock"]);
+        dialog().close();
+        await closed;
+    } finally {
+        language.mockRestore();
+    }
 });

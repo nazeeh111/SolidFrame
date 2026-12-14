@@ -302,6 +302,8 @@ export const I18N_KEYS = [
     "fabrication.fitPitches",
     "fabrication.fitPreview",
     "fabrication.fitNote",
+    "fabrication.fitStock",
+    "fabrication.fieldsRestored",
     "fabrication.fitWarning",
     "fabrication.fitApplied",
     "fabrication.minimumGap",

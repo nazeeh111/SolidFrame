@@ -114,13 +114,15 @@ test("bracket grids clear the corner and the total hole limit covers both flange
     expect(centers[0]).toEqual({ x: 20, y: 18 });
 });
 
-test("disabled grids normalize unused drafts and create an undrilled blank", () => {
+test("disabled grids reject malformed saved dimensions and retain valid blank settings", () => {
     const p = defaultFabricationParameters("bracket");
     p.horizontal = { ...p.horizontal, enabled: false, rows: Number.NaN };
     p.vertical.enabled = false;
+    expect(validateFabricationParameters(p).isOk).toBe(false);
+    p.horizontal.rows = 3;
     const validated = validateFabricationParameters(p);
     expect(validated.isOk).toBe(true);
-    expect(Number.isFinite(validated.value.horizontal.rows)).toBe(true);
+    expect(validated.value).toEqual(p);
     const built = buildFabricationShape(p);
     expect(built.isOk, built.isOk ? "" : built.error).toBe(true);
     expect(built.value.volume()).toBeCloseTo(80400, 5);
@@ -307,4 +309,49 @@ test("narrow intervals round inwards and preserve inactive pitches", () => {
     expect(fit.value.parameters.vertical).toEqual(p.vertical);
     p.width = 3;
     expect(reviewFabricationLayout(p).isOk).toBe(false);
+});
+
+test.each([
+    { kind: "plate", enabled: true, rows: 2.5, pitchX: 20 },
+    { kind: "plate", enabled: true, rows: 2, pitchX: Number.NaN },
+    { kind: "bracket", enabled: false, rows: 2.5, pitchX: 20 },
+    { kind: "bracket", enabled: false, rows: 2, pitchX: Number.NaN },
+] as const)("rejects invalid stored fields in an inactive $kind layout", ({
+    kind,
+    enabled,
+    rows,
+    pitchX,
+}) => {
+    const p = defaultFabricationParameters(kind);
+    p.vertical = { ...p.vertical, enabled, rows, pitchX };
+    const box = rs.spyOn(shapeFactory, "box");
+    expect(reviewFabricationLayout(p).isOk).toBe(false);
+    expect(buildFabricationShape(p).isOk).toBe(false);
+    expect(box).not.toHaveBeenCalled();
+});
+
+test.each([
+    [28, 26 / 3, 9.166666666666666],
+    [4, 2 / 3, 1.1666666666666667],
+])("finds the sole storable spacing on a %d mm plate from either side", (width, diameter, spacing) => {
+    const p = defaultFabricationParameters();
+    p.width = width;
+    p.horizontal = { ...p.horizontal, diameter, rows: 1, columns: 3, pitchX: spacing };
+    expect(validateFabricationParameters(p).isOk).toBe(true);
+    for (const pitchX of [1, 60]) {
+        const review = reviewFabricationLayout({ ...p, horizontal: { ...p.horizontal, pitchX } });
+        expect(review.isOk).toBe(true);
+        expect(review.value.parameters).toEqual(p);
+        expect(review.value.changes).toEqual([
+            { flange: "horizontal", axis: "pitchX", from: pitchX, to: spacing },
+        ]);
+    }
+    const built = buildFabricationShape(p);
+    expect(built.isOk).toBe(true);
+    try {
+        expect(built.value.checkShape()).toBe(true);
+        expect(built.value.volume()).toBeCloseTo((80 * width - 3 * Math.PI * (diameter / 2) ** 2) * 6, 5);
+    } finally {
+        built.value.dispose();
+    }
 });

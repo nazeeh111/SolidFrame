@@ -51,26 +51,9 @@ function dimension(value: unknown): value is number {
     );
 }
 
-function readGrid(value: unknown, fallback: HoleGrid, active: boolean): Result<HoleGrid> {
+function readGrid(value: unknown): Result<HoleGrid> {
     if (!record(value) || typeof value["enabled"] !== "boolean") {
         return Result.err("A hole layout must include an enabled setting.");
-    }
-    if (!active || !value["enabled"]) {
-        const count = (key: "columns" | "rows") =>
-            typeof value[key] === "number" &&
-            Number.isInteger(value[key]) &&
-            value[key] >= 1 &&
-            value[key] <= FABRICATION_MAX_HOLES
-                ? value[key]
-                : fallback[key];
-        return Result.ok({
-            enabled: value["enabled"],
-            columns: count("columns"),
-            rows: count("rows"),
-            pitchX: dimension(value["pitchX"]) ? value["pitchX"] : fallback.pitchX,
-            pitchY: dimension(value["pitchY"]) ? value["pitchY"] : fallback.pitchY,
-            diameter: dimension(value["diameter"]) ? value["diameter"] : fallback.diameter,
-        });
     }
     for (const key of ["columns", "rows"] as const) {
         if (
@@ -86,7 +69,7 @@ function readGrid(value: unknown, fallback: HoleGrid, active: boolean): Result<H
         if (!dimension(value[key])) return Result.err("Hole diameter and pitches must be 0.5 to 2,000 mm.");
     }
     return Result.ok({
-        enabled: true,
+        enabled: value["enabled"],
         columns: value["columns"] as number,
         rows: value["rows"] as number,
         pitchX: value["pitchX"] as number,
@@ -102,9 +85,7 @@ function readParameters(value: unknown): Result<FabricationParameters> {
     for (const key of ["width", "length", "thickness"] as const) {
         if (!dimension(value[key])) return Result.err("Stock dimensions must be 0.5 to 2,000 mm.");
     }
-    const defaults = defaultFabricationParameters(value["kind"]);
-    const height =
-        value["kind"] === "plate" && !dimension(value["height"]) ? defaults.height : value["height"];
+    const height = value["height"];
     if (!dimension(height)) return Result.err("Bracket height must be 0.5 to 2,000 mm.");
     const width = value["width"] as number;
     const length = value["length"] as number;
@@ -115,9 +96,9 @@ function readParameters(value: unknown): Result<FabricationParameters> {
     ) {
         return Result.err("Bracket length and total height must exceed thickness by at least 0.5 mm.");
     }
-    const horizontal = readGrid(value["horizontal"], defaults.horizontal, true);
+    const horizontal = readGrid(value["horizontal"]);
     if (!horizontal.isOk) return Result.err(horizontal.error);
-    const vertical = readGrid(value["vertical"], defaults.vertical, value["kind"] === "bracket");
+    const vertical = readGrid(value["vertical"]);
     if (!vertical.isOk) return Result.err(vertical.error);
     const parameters: FabricationParameters = {
         kind: value["kind"],
@@ -170,11 +151,31 @@ function fittedPitch(minimum: bigint, maximum: bigint, tight: boolean): number |
         const actual = units(candidate);
         if (actual >= minimum && actual <= maximum) return candidate;
     }
+    // If rounding one endpoint crosses the other, search the decimal
+    // interval itself. Conversion to the stored number is monotone, and
+    // every storable spacing round-trips from its exact decimal ticks.
+    let low = minimum;
+    let high = maximum;
+    while (low <= high) {
+        const middle = (low + high) / 2n;
+        const candidate = millimetres(middle);
+        const actual = units(candidate);
+        if (actual < minimum) low = middle + 1n;
+        else if (actual > maximum) high = middle - 1n;
+        else return candidate;
+    }
     return undefined;
 }
 
+type StockMessage = (flange: Flange, dimension: "width" | "length" | "height", minimum: number) => string;
+const stockMessage: StockMessage = (flange, dimension, minimum) =>
+    `The ${flange} grid needs ${dimension} ≥ ${minimum} mm for 0.5 mm clearance. Reduce the count or diameter, or increase the stock.`;
+
 /** Return an explicitly proposed draft. No caller-owned parameters are modified. */
-export function reviewFabricationLayout(value: unknown): Result<FabricationLayout> {
+export function reviewFabricationLayout(
+    value: unknown,
+    describeStock: StockMessage = stockMessage,
+): Result<FabricationLayout> {
     const read = readParameters(value);
     if (!read.isOk) return Result.err(read.error);
     const parameters = read.value;
@@ -199,9 +200,7 @@ export function reviewFabricationLayout(value: unknown): Result<FabricationLayou
             if (room < gaps * minimum) {
                 const dimension = axis === "pitchX" ? "width" : flange === "horizontal" ? "length" : "height";
                 const stock = diameter + 2n * WEB + gaps * minimum + (axis === "pitchX" ? 0n : offset);
-                return Result.err(
-                    `The ${flange} grid needs ${dimension} ≥ ${millimetres(stock)} mm for 0.5 mm clearance. Reduce the count or diameter, or increase the stock.`,
-                );
+                return Result.err(describeStock(flange, dimension, millimetres(stock)));
             }
             if (gaps === 0n) continue;
             const pitch = units(grid[axis]);

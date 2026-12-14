@@ -313,6 +313,9 @@ export default {
         "fabrication.fitPreview": "Suggested hole layout",
         "fabrication.fitNote":
             "Only the listed spacings would change. The solid stays unchanged until you apply the draft.",
+        "fabrication.fitStock":
+            "For 0.5 mm clearance, increase the stock or reduce the hole count or diameter.",
+        "fabrication.fieldsRestored": "Incomplete fields returned to their last valid values when disabled.",
         "fabrication.fitWarning": "Review the spacing to keep 0.5 mm clearance.",
         "fabrication.fitApplied": "Spacing updated in the draft. Review the layout before applying.",
         "fabrication.minimumGap": "Smallest gap",

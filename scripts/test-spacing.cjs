@@ -29,6 +29,16 @@ async function test() {
         await field("width").fill("9");
         assert.equal(await suggest.count(), 0);
         assert.match(await dialog.getByRole("alert").innerText(), /26 mm/);
+        await field("vertical.columns").fill("4");
+        await field("vertical.pitchX").fill("20");
+        await field("vertical.columns").fill("");
+        await field("vertical.pitchX").fill("");
+        await field("vertical.enabled").press("Space");
+        assert.equal(await field("vertical.columns").inputValue(), "4");
+        assert.equal(await field("vertical.pitchX").inputValue(), "20");
+        assert.match(await dialog.getByRole("status").innerText(), /last valid values/);
+        await field("vertical.enabled").press("Space");
+        assert(await field("vertical.pitchX").isEnabled());
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "detached" });
         assert(await opener.evaluate((el) => el === document.activeElement));

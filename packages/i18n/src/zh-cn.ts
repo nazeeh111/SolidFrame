@@ -307,6 +307,8 @@ export default {
         "fabrication.fitPitches": "使用建议间距",
         "fabrication.fitPreview": "建议孔位布局",
         "fabrication.fitNote": "仅调整列出的间距。应用草稿后才会更改实体。",
+        "fabrication.fitStock": "若要保留 0.5 毫米的间隙，请加大板材尺寸、减少孔数或缩小孔径。",
+        "fabrication.fieldsRestored": "已停用的未填完整字段已恢复到上次的有效值。",
         "fabrication.fitWarning": "请检查间距，保留至少 0.5 毫米的间隙。",
         "fabrication.fitApplied": "已更新草稿中的间距。请先检查布局，再应用更改。",
         "fabrication.minimumGap": "最小间隙",
