@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part Studio · SolidFrame</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="studio/style.css">
+<header><img src="favicon.svg" width="28" alt=""><strong>SolidFrame</strong> Part Studio
+<nav><button id="undo">Undo</button><button id="redo">Redo</button>
+<button id="open">Open</button><input hidden id="file" type="file" accept=".sfpart">
+<button id="save">Save .sfpart</button><button id="export">Export STL</button></nav></header>
+<main><aside>
+<h2>01　XY sketch</h2>
+<p>Fixed origin · horizontal & vertical<br>Fully constrained rectangle</p>
+<form id="stock">
+<label>Width<input name="width"></label><label>Height<input name="height"></label>
+<h2>02　Extrude</h2>
+<label>Depth<input name="depth" placeholder="Sketch only"></label>
+<button class="primary">Apply dimensions</button></form>
+<h2>03　Cut from top</h2>
+<select id="feature" aria-label="Cut feature"></select>
+<form id="cut">
+<label>Left offset<input name="x" value="12"></label><label>Bottom offset<input name="y" value="10"></label>
+<label>Width<input name="w" value="20"></label><label>Height<input name="h" value="16"></label>
+<label>Depth<input name="d" placeholder="Through"></label>
+<button class="primary" id="apply">Add cut</button><button type="button" id="remove">Remove</button></form>
+<button id="reset">Discard draft</button>
+<p id="error" role="alert"></p>
+<a href="./">Full workspace · .cd / STEP</a>　<a href="about.html">Licenses</a>
+</aside>
+<section><div><button id="iso">Isometric</button> <button id="top">Top</button> <button id="front">Front</button></div>
+<canvas aria-label="Orthographic model preview"></canvas>
+<footer><output></output><span>mm　·　Drag to orbit</span></footer></section></main>
+<script type="module" src="studio/editor.mjs"></script>
+</html>

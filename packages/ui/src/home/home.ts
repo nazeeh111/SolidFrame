@@ -205,6 +205,7 @@ export class Home extends HTMLElement {
                 ),
                 div(
                     { className: style.footer },
+                    a({ href: "studio.html", textContent: "Part Studio · sketch, extrude and cut" }),
                     span({ textContent: "Editable project format: .cd" }),
                     span({ textContent: "No account required" }),
                 ),

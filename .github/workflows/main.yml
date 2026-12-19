@@ -28,7 +28,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Test native CAD and application behavior
-        run: npm test
+        run: |
+          node scripts/studio.test.mjs
+          npm test
       - name: Build static application and bundled plugins
         run: npm run build
       - name: Verify static release contents
@@ -45,6 +47,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8184/ -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-studio.cjs
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-spacing.cjs
       - name: Save spacing review screens
         if: always()
