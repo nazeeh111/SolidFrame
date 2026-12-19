@@ -17,13 +17,13 @@ async function run() {
                 .click({ timeout: 120000 });
         await launch();
         const icons = await page.evaluate(() => {
-            const paths = [...document.querySelectorAll('#solidframe-icons symbol path')];
+            const paths = [...document.querySelectorAll("#solidframe-icons symbol path")];
             return {
                 count: new Set(paths.map((path) => path.parentElement.id)).size,
                 empty: paths.filter((path) => !(path.getTotalLength() > 0)).length,
             };
         });
-        assert.equal(icons.count, 170);
+        assert.equal(icons.count, 212);
         assert.equal(icons.empty, 0);
         const dialog = page.locator("dialog[data-plate]");
         const field = (name) => dialog.locator("input[name=" + name + "]");
@@ -76,6 +76,45 @@ async function run() {
         assert.equal(result[0], true);
         assert(Math.abs(result[1] - 39360) < 1e-6);
         assert.deepEqual(result[2], JSON.parse(data));
+        // Go through the normal URL importer with the exact saved native bytes.
+        const native = await page.evaluate(async () => {
+            const doc = window.activeDocument;
+            await doc.save();
+            return JSON.stringify(doc.serialize());
+        });
+        const reopened = await browser.newPage();
+        reopened.on("pageerror", (e) => errors.push(e.message));
+        const url = "http://127.0.0.1:8184/plate.cd";
+        await reopened.route(url, (route) =>
+            route.fulfill({ contentType: "application/json", body: native }),
+        );
+        await reopened.goto("http://127.0.0.1:8184/?model=" + encodeURIComponent(url));
+        await reopened.waitForFunction(
+            () =>
+                window.activeDocument?.modelManager.findNode((node) => typeof node.plateJson === "string") !==
+                undefined,
+            undefined,
+            { timeout: 120000 },
+        );
+        const restored = await reopened.evaluate(() => {
+            const doc = window.activeDocument;
+            const node = doc.modelManager.findNode((n) => typeof n.plateJson === "string");
+            const part = JSON.parse(node.plateJson);
+            const original = node.shape.value.volume();
+            node.plateJson = JSON.stringify({ ...part, width: 100 });
+            const changed = node.shape.value.volume();
+            doc.history.undo();
+            return [part, original, changed, node.shape.value.volume(), node.shape.value.checkShape()];
+        });
+        assert.deepEqual(restored[0], JSON.parse(data));
+        for (const [i, expected] of [
+            [1, 39360],
+            [2, 44160],
+            [3, 39360],
+        ]) {
+            assert(Math.abs(restored[i] - expected) < 1e-6);
+        }
+        assert.equal(restored[4], true);
         assert.deepEqual(errors, []);
         console.log("Chrome round trip passed");
     } finally {

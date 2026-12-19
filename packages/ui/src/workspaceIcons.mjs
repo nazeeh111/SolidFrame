@@ -151,6 +151,38 @@ export function installWorkspaceIcons() {
         like: "M12 21C-8 6 7 -2 12 7C17 -2 32 6 12 21Z",
         "qrcode wechatGroup": "M3 3H9V9H3ZM15 3H21V9H15ZM3 15H9V21H3ZM15 15H18V18H21V21",
     };
+    // Visual programming uses the same symbol table as the modeling ribbon.
+    const list = "M4 5H13M4 12H13M4 19H13";
+    Object.assign(symbols, {
+        command: "M4 5L11 12L4 19M12 19H21",
+        "pingmian faceSurface": face,
+        shuzi: "M9 3L6 21M18 3L15 21M4 9H21M3 15H20",
+        huakuai: "M2 7H8M12 7H22M2 17H14M18 17H22" + circle(10, 7, 2) + circle(16, 17, 2),
+        "Sin Sin1 ASin": "M2 12Q7 -3 12 12T22 12",
+        "Cos ACos ACos1": "M2 6C7 6 7 18 12 18S17 6 22 6",
+        "Tan ATan cot ACot": "M4 21C4 10 20 14 20 3",
+        qiumo: slant + circle(6, 6, 2) + circle(18, 18, 2),
+        ceil: "M4 18V5H20V18M12 21V9M8 13L12 9L16 13",
+        "floor xiangxiasheru": "M4 6V19H20V6M12 3V15M8 11L12 15L16 11",
+        round: "M4 5V19M20 5V19M7 12H17M14 9L17 12L14 15",
+        jia: plus,
+        jian: "M4 12H20",
+        "cheng cross": cross,
+        chu: "M4 12H20" + dot(12, 6) + dot(12, 18),
+        "xiangliang faxian": slant + "M12 5H20V13",
+        "changdu xuanxianjuli": "M4 4V20M20 4V20M4 12H20",
+        normalize: "M3 19H21M6 19V6M3 9L6 6L9 9M14 9L17 6V15",
+        "dot dian dian1": circle(12, 12, 2),
+        dingshudian: arc + dot(4, 14) + dot(8, 8) + dot(14, 5),
+        edgeCurve: arc + dot(3, 19) + dot(21, 4),
+        listGetItem: list + "M21 8L17 12L21 16",
+        listLength: list + "M18 5V19M16 5H20M16 19H20",
+        listConcat: list + "M18 9V15M15 12H21",
+        listGetFirst: list + "M21 2L17 5L21 8",
+        listGetLast: list + "M21 16L17 19L21 22",
+        listReverse: list + "M18 4V20M15 7L18 4L21 7M15 17L18 20L21 17",
+        listShift: list + "M18 19V5M15 8L18 5L21 8",
+    });
     const ns = "http://www.w3.org/2000/svg";
     const sprite = document.createElementNS(ns, "svg");
     sprite.id = "solidframe-icons";

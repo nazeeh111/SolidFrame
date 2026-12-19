@@ -30,7 +30,6 @@ import "./context-menu.module.css";
 import { GeometryBaseNode } from "./nodes/geometry/base";
 import { tools } from "./tools";
 import type { INodeEditor, Schemes } from "./types";
-import "./asserts/iconfont.js";
 
 export type AreaExtra = LitArea2D<Schemes> | ContextMenuExtra;
 
