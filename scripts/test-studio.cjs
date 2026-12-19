@@ -88,7 +88,14 @@ async function run() {
         await reopened.route(url, (route) =>
             route.fulfill({ contentType: "application/json", body: native }),
         );
-        await reopened.goto("http://127.0.0.1:8184/?model=" + encodeURIComponent(url));
+        // The global document getter is installed before application startup.
+        // The importer requests the model only after the application is ready.
+        const [response] = await Promise.all([
+            reopened.waitForResponse(url, { timeout: 120000 }),
+            reopened.goto("http://127.0.0.1:8184/?model=" + encodeURIComponent(url)),
+        ]);
+        assert.equal(response.status(), 200);
+        assert.equal(await response.text(), native);
         await reopened.waitForFunction(
             () =>
                 window.activeDocument?.modelManager.findNode((node) => typeof node.plateJson === "string") !==
