@@ -46,6 +46,10 @@ jobs:
       - name: Verify static release contents
         run: |
           test -f dist/index.html
+          test ! -e dist/studio.html
+          test ! -e packages/parametric/lib/garlic_bg.wasm
+          test "$(find dist -name '*.wasm' | wc -l)" -eq 1
+          cmp packages/wasm/lib/chili-wasm.wasm "$(find dist -name '*.wasm' -print -quit)"
           test -f dist/about.html
           test -f dist/LICENSE.txt
           test -f dist/LICENSE-chili-wasm.txt

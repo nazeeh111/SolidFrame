@@ -93,7 +93,7 @@ describe("fixed entities (datum and externals)", () => {
         }
     });
 
-    test("external and datum reads never cross the wasm boundary after seeding", () => {
+    test("external and datum reads never requery the equation system after seeding", () => {
         const getParams = rs.spyOn(EquationSystem.prototype, "get_params");
         const solver = new SketchSolver(Plane.XY, dataWith(EXT_LINE, EXT_CIRCLE));
         try {

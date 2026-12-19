@@ -431,6 +431,25 @@ describe("SketchSolver", () => {
     });
 
     describe("parallel / perpendicular", () => {
+        test("perpendicular can start from exactly parallel segments", () => {
+            const solver = new SketchSolver(Plane.XY);
+            try {
+                const a = solver.addLine(0, 0, 10, 0);
+                const b = solver.addLine(0, 5, 10, 5);
+                solver.addConstraint({
+                    kind: ConstraintKind.Perpendicular,
+                    refs: [a, b].flatMap((entityId) => [0, 1].map((pointIndex) => ({ entityId, pointIndex }))),
+                });
+                expect(solver.solve(true).result).toBe("Ok");
+                const u = directionOf(solver, a);
+                const v = directionOf(solver, b);
+                expect(Math.hypot(...u) * Math.hypot(...v)).toBeGreaterThan(1);
+                expect(u[0] * v[0] + u[1] * v[1]).toBeCloseTo(0, 6);
+            } finally {
+                solver.dispose();
+            }
+        });
+
         test("parallel makes the direction cross product zero and costs 1 dof", () => {
             const solver = new SketchSolver(Plane.XY);
             const l1 = solver.addLine(0, 0, 10, 0);

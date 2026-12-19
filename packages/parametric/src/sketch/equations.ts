@@ -99,10 +99,13 @@ function residual(kind: ConstraintKind, p: number[], internal: boolean) {
         case K.Angle: {
             const cross = dx(0, 2) * dy(4, 6) - dy(0, 2) * dx(4, 6);
             const dot = dx(0, 2) * dx(4, 6) + dy(0, 2) * dy(4, 6);
-            if (kind !== K.Angle)
-                return [(kind === K.Parallel ? cross : dot) / (length(0, 2) * length(4, 6))];
-            const a = Math.atan2(cross, dot) - p[8];
-            return [Math.atan2(Math.sin(a), Math.cos(a))];
+            if (!length(0, 2) || !length(4, 6)) return [NaN];
+            const a = Math.atan2(cross, dot);
+            if (kind === K.Angle) return [Math.atan2(Math.sin(a - p[8]), Math.cos(a - p[8]))];
+            // Lines are unoriented. Use the nearest equivalent target modulo π.
+            // Unlike a dot product this has a gradient at parallel starts.
+            const difference = kind === K.Parallel ? a : a - Math.PI / 2;
+            return [difference - Math.PI * Math.round(difference / Math.PI)];
         }
         default:
             throw Error("Unknown sketch constraint");
@@ -199,7 +202,16 @@ export class EquationSystem {
                 const minus = residual(kind, p, internal);
                 p[j] = x;
                 rows.forEach((row, i) => {
-                    let slope = (plus[i] - minus[i]) / (2 * h);
+                    let change = plus[i] - minus[i];
+                    // Central differences can straddle the angular branch cut.
+                    const period =
+                        kind === K.Angle
+                            ? 2 * Math.PI
+                            : kind === K.Parallel || kind === K.Perpendicular
+                              ? Math.PI
+                              : 0;
+                    if (period) change -= Math.round(change / period) * period;
+                    let slope = change / (2 * h);
                     if (Math.abs(slope) < 1e-10 && Math.abs(plus[i] - errors[i]) > h * 0.5)
                         slope = (plus[i] - errors[i]) / h;
                     if (slope) row.set(id, (row.get(id) ?? 0) + slope * weight(id));

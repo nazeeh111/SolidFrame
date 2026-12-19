@@ -105,6 +105,35 @@ describe("SketchEditor session statics", () => {
         rs.restoreAllMocks();
     });
 
+    test("a conflicting dimension restores the previous sketch without consuming undo", () => {
+        const { doc, restoreFactory } = setup();
+        try {
+            const node = new SketchNode({ document: doc, plane: Plane.XY, data: DATA });
+            const editor = SketchEditor.enter(node);
+            const refs = [0, 1].map((pointIndex) => ({ entityId: 1, pointIndex }));
+            const kind = ConstraintKind.HorizontalDistance;
+            const first = editor.solver.addConstraint({ kind, refs, datum: 10 });
+            editor.commit();
+            const saved = node.dataJson;
+            const count = doc.history.undoCount();
+            const bad = editor.solver.addConstraint({ kind, refs, datum: 11 });
+            editor.dimensionAnchors.set(bad, { kind: "offset", offset: 5 });
+            editor.commit();
+            expect(node.dataJson).toBe(saved);
+            expect(doc.history.undoCount()).toBe(count);
+            expect(editor.dimensionAnchors.has(bad)).toBe(false);
+            expect(editor.solver.toData().constraints.map((c) => c.id)).toEqual([first]);
+            expect(editor.solver.setDatumSource(first, 12).isOk).toBe(true);
+            editor.commit();
+            expect(node.data.constraints[0].datum).toBe(12);
+            doc.history.undo();
+            expect(node.dataJson).toBe(saved);
+        } finally {
+            SketchEditor.exit();
+            restoreFactory();
+        }
+    });
+
     test("enter returns the editor and makes it the active editor", () => {
         const { app, doc, view, camera, restoreFactory } = setup();
         try {

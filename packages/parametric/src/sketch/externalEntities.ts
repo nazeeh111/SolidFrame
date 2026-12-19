@@ -225,7 +225,7 @@ export class ExternalEntityRegistry {
     /**
      * Moves a seeded external entity to newly resolved geometry: rewrites both the
      * entity params and the structural datum params pinning them (the JS-side cache
-     * follows, so reads never cross wasm). Callers run a fine solve afterwards so
+     * follows, so reads stay local). Callers run a fine solve afterwards so
      * the attached geometry follows.
      */
     updateExternalEntity(id: number, params: number[]): void {
@@ -320,7 +320,7 @@ export class ExternalEntityRegistry {
     /**
      * Current data of every seeded external reference, mirroring the solver's
      * `entities()` for the real geometry and served from the same JS-side cache (no
-     * wasm crossing). Externals are pinned snap/constraint targets — never editable —
+     * solver query). Externals are pinned snap/constraint targets — never editable —
      * so a snapped constraint onto one is always satisfiable from the sketch side.
      */
     externalEntitiesData(): { id: number; type: SketchEntityType; params: number[] }[] {

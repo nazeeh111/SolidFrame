@@ -595,6 +595,20 @@ export class SketchEditor implements IDisposable {
 
     commit(): void {
         if (this.disposed) return;
+        // The node is the last committed snapshot. Never publish an infeasible
+        // draft to dependent features or put it in the undo stack.
+        const outcome = this.solver.solve(true);
+        if (outcome.result.startsWith("Conflict")) {
+            const previous = this.node.data;
+            this.solver.reset(previous);
+            this.loadAnchors(previous);
+            this.annotations.clearConstraintSelection();
+            this.annotations.refresh();
+            this.refreshExternalDisplay();
+            this.document.visual.update();
+            this.publishSolveStatus(outcome);
+            return;
+        }
         const data = this.solver.toData();
         if (this.dimensionAnchors.size > 0) {
             data.anchors = [...this.dimensionAnchors].map(([id, anchor]) => ({ id, anchor }));
