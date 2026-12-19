@@ -27,10 +27,16 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Build standalone studio
+        run: npm run build:studio
       - name: Test native CAD and application behavior
+        shell: bash
         run: |
-          node scripts/studio.test.mjs
-          npm test
+          node scripts/check-studio.mjs
+          npm test 2>&1 | tee "$RUNNER_TEMP/test.log" || {
+            tail -35 "$RUNNER_TEMP/test.log" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
       - name: Build static application and bundled plugins
         run: npm run build
       - name: Verify static release contents
@@ -48,6 +54,8 @@ jobs:
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8184/ -o /dev/null
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-studio.cjs
+          cp -R build/studio dist/standalone
+          STUDIO_PATH=standalone/ NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-studio.cjs
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-spacing.cjs
       - name: Save spacing review screens
         if: always()

@@ -5,6 +5,7 @@
     "documentVersion": "0.7.1",
     "type": "module",
     "scripts": {
+        "build:studio": "node scripts/build-studio.mjs",
         "build": "rspack build && node scripts/build-plugins.mjs",
         "build:wasm": "cd cpp && cmake --preset release && cmake --build --preset release",
         "build:types": "node scripts/generate_types.mjs",
