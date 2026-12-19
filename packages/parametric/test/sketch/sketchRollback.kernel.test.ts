@@ -28,7 +28,6 @@ import { type SketchData, SketchNode } from "../../src/sketch";
 import { SketchEditor } from "../../src/sketch/editor/sketchEditor";
 import { captureExternalRef } from "../../src/sketch/externalRef";
 import { captureFaceRef, type PlaneFaceRef, sketchPlaneOfFace } from "../../src/sketch/planeRef";
-import "./setup";
 
 const WASM_BINARY = readFileSync(
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../wasm/lib/chili-wasm.wasm"),

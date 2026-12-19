@@ -15,7 +15,6 @@ import { createMockApplication, createMockVisualWithDocument, TestDocument } fro
 import { initWasm, ShapeFactory } from "@chili3d/wasm";
 import { captureExternalRef, resolveExternalRefs } from "../../src/sketch/externalRef";
 import type { ExternalRefData } from "../../src/sketch/sketchModel";
-import "./setup";
 
 const WASM_BINARY = readFileSync(
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../wasm/lib/chili-wasm.wasm"),

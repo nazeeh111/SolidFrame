@@ -17,7 +17,6 @@ import {
     SKETCH_Y_AXIS_ID,
 } from "../../src/sketch/sketchModel";
 import { SketchSolver } from "../../src/sketch/solver";
-import "./setup";
 
 describe("applyAutoConstraints", () => {
     test("snaps a line endpoint onto a nearby existing point and adds coincident", () => {

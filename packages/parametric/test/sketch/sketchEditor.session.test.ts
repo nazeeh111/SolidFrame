@@ -22,7 +22,6 @@ import { SketchEditor } from "../../src/sketch/editor/sketchEditor";
 import { SketchEventHandler } from "../../src/sketch/editor/sketchEventHandler";
 import { ConstraintKind, type SketchData } from "../../src/sketch/sketchModel";
 import { SketchNode } from "../../src/sketch/sketchNode";
-import "./setup";
 
 interface TestContext {
     app: IApplication;

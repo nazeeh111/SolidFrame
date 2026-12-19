@@ -51,7 +51,6 @@ import {
 } from "../../src/sketch/sketchModel";
 import { SketchNode } from "../../src/sketch/sketchNode";
 import { SketchSolver } from "../../src/sketch/solver";
-import "./setup";
 
 const EXT_LINE: ExternalRefData = {
     entityId: -100,

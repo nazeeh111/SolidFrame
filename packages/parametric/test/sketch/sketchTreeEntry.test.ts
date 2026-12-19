@@ -12,7 +12,6 @@ import { rs } from "@rstest/core";
 import "../../src/sketch/index"; // registers the nodeDoubleClicked subscription
 import { SketchEditor } from "../../src/sketch/editor/sketchEditor";
 import { SketchNode } from "../../src/sketch/sketchNode";
-import "./setup";
 
 function setup() {
     const camera = {

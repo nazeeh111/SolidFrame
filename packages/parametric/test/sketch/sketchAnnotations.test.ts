@@ -17,7 +17,6 @@ import type { SketchEventHandler } from "../../src/sketch/editor/sketchEventHand
 import { ConstraintKind } from "../../src/sketch/sketchModel";
 import { SketchNode } from "../../src/sketch/sketchNode";
 import { SketchSolver } from "../../src/sketch/solver";
-import "./setup";
 
 function setup() {
     const camera = {

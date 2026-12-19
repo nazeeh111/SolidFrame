@@ -12,7 +12,6 @@ import {
     type SketchPointRef,
 } from "../../src/sketch/sketchModel";
 import { SketchSolver } from "../../src/sketch/solver";
-import "./setup";
 
 function distance(a: [number, number], b: [number, number]) {
     return Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -859,14 +858,14 @@ describe("SketchSolver", () => {
             };
 
             const id = solver.addConstraint({ kind: ConstraintKind.P2LDistance, refs });
-            // garlic's sign is the negated cross product: left of the direction stores negative
+            // solver's sign is the negated cross product: left of the direction stores negative
             expect(solver.toData().constraints.find((c) => c.id === id)!.datum).toBeCloseTo(-6, 6);
 
             // accepting the default datum keeps the point above the line (no mirroring)
             solver.solve(true);
             expect(signedDistance()).toBeCloseTo(6, 6);
 
-            // a positive garlic datum pulls the point to the other side
+            // a positive solver datum pulls the point to the other side
             solver.setDatum(id, 6);
             solver.solve(true);
             expect(signedDistance()).toBeCloseTo(-6, 6);

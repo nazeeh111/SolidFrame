@@ -17,7 +17,6 @@ import type { FeatureData } from "../../src/features/feature";
 import { ParametricBodyNode } from "../../src/parametricBodyNode";
 import { type SketchData, SketchNode } from "../../src/sketch";
 import { SketchEditor } from "../../src/sketch/editor/sketchEditor";
-import "./setup";
 
 const WASM_BINARY = readFileSync(
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../wasm/lib/chili-wasm.wasm"),

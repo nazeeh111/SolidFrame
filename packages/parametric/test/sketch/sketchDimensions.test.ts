@@ -29,7 +29,6 @@ import { SketchEditor } from "../../src/sketch/editor/sketchEditor";
 import type { SketchEventHandler } from "../../src/sketch/editor/sketchEventHandler";
 import { ConstraintKind, SKETCH_X_AXIS_ID } from "../../src/sketch/sketchModel";
 import { SketchNode } from "../../src/sketch/sketchNode";
-import "./setup";
 
 type DialogCapture = {
     title?: I18nKeys;
@@ -524,7 +523,7 @@ describe("dimension commands", () => {
                 { entityId: 1, pointIndex: 0 },
                 { entityId: 1, pointIndex: 1 },
             ]);
-            // the point is left of the line direction: display +30, garlic stores the negation
+            // the point is left of the line direction: display +30, solver stores the negation
             expect(constraints[0].datum).toBeCloseTo(-30);
             expect(editor.dimensionAnchors.get(constraints[0].id)?.kind).toBe("offset");
 

@@ -3,7 +3,7 @@
 
 import { Plane } from "@chili3d/core";
 import { rs } from "@rstest/core";
-import { WasmSystem } from "../../lib/garlic";
+import { EquationSystem } from "../../src/sketch/equations";
 import {
     axisLineRefs,
     ConstraintKind,
@@ -15,7 +15,6 @@ import {
     type SketchData,
 } from "../../src/sketch/sketchModel";
 import { SketchSolver } from "../../src/sketch/solver";
-import "./setup";
 
 const EXT_LINE: ExternalRefData = {
     entityId: -100,
@@ -95,7 +94,7 @@ describe("fixed entities (datum and externals)", () => {
     });
 
     test("external and datum reads never cross the wasm boundary after seeding", () => {
-        const getParams = rs.spyOn(WasmSystem.prototype, "get_params");
+        const getParams = rs.spyOn(EquationSystem.prototype, "get_params");
         const solver = new SketchSolver(Plane.XY, dataWith(EXT_LINE, EXT_CIRCLE));
         try {
             // seeding legitimately crossed the boundary; reads from here on must not
@@ -162,7 +161,7 @@ describe("fixed entities (datum and externals)", () => {
 
     test("the entity cache mirrors external moves made through updateExternalEntity", () => {
         const solver = new SketchSolver(Plane.XY, dataWith(EXT_LINE));
-        const getParams = rs.spyOn(WasmSystem.prototype, "get_params");
+        const getParams = rs.spyOn(EquationSystem.prototype, "get_params");
         try {
             solver.updateExternalEntity(EXT_LINE.entityId, [0, 7, 10, 7]);
             getParams.mockClear();

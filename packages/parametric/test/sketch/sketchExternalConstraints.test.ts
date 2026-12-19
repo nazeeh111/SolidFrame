@@ -36,7 +36,6 @@ import {
     constraintTargetEntities,
     isAssociativeConstraintKind,
 } from "../../src/sketch/solverEntities";
-import "./setup";
 
 const EXT_LINE: ExternalRefData = {
     entityId: -100,

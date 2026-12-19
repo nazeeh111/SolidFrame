@@ -11,7 +11,6 @@ import { SketchRectangleCommand } from "../../src/sketch/commands/sketchRectangl
 import { SketchEditor } from "../../src/sketch/editor/sketchEditor";
 import { ConstraintKind, originRef } from "../../src/sketch/sketchModel";
 import { SketchSolver } from "../../src/sketch/solver";
-import "./setup";
 
 function fakeEditor() {
     const solver = new SketchSolver(Plane.XY);

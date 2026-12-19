@@ -12,7 +12,6 @@ import { ParametricBodyNode } from "../src/parametricBodyNode";
 import { sketchPlaneOfFace } from "../src/sketch/planeRef";
 import { type SketchData, toUV } from "../src/sketch/sketchModel";
 import { SketchNode } from "../src/sketch/sketchNode";
-import "./sketch/setup";
 
 const WASM_BINARY = readFileSync(
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../wasm/lib/chili-wasm.wasm"),
