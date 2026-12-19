@@ -20,6 +20,7 @@ import { Editor } from "./editor";
 import { showFloatPanel } from "./floatPanel";
 import { Home } from "./home";
 import { Permanent } from "./permanent";
+import { installWorkspaceIcons } from "./workspaceIcons.mjs";
 import { Toast } from "./toast";
 
 const quickCommands: CommandKeys[] = ["doc.save", "doc.saveToFile", "file.export", "edit.undo", "edit.redo"];
@@ -32,7 +33,6 @@ export class MainWindow extends HTMLElement implements IWindow {
 
     constructor(
         readonly tabs: RibbonTabProfile[],
-        readonly iconFont: string,
         dom?: HTMLElement,
     ) {
         super();
@@ -74,7 +74,7 @@ export class MainWindow extends HTMLElement implements IWindow {
         I18n.changeLanguage(Config.instance.language);
 
         await this.loadCss();
-        await this.fetchIconFont();
+        installWorkspaceIcons();
 
         this.applyTheme();
         await this._initHome(app);
@@ -84,13 +84,6 @@ export class MainWindow extends HTMLElement implements IWindow {
 
     protected async loadCss() {
         await import("./mainWindow.module.css");
-    }
-
-    protected async fetchIconFont() {
-        const response = await fetch(this.iconFont);
-        const text = await response.text();
-
-        new Function(text)();
     }
 
     private _initEventHandlers(app: IApplication) {

@@ -233,15 +233,25 @@ export class EquationSystem {
     dofs() {
         return this.linearize(this.values, false).dofs;
     }
-    private error(values: Row) {
+    private error(values: Row, reference?: Row) {
         let total = 0;
         for (const { kind, ids, internal } of this.constraints.values()) {
+            // Measure rotations by arc travel in model units. Freeze the lever
+            // arm across trial steps so shortening a line cannot buy a better score.
+            let weight = 1;
+            if (reference && (kind === K.Angle || kind === K.Parallel || kind === K.Perpendicular)) {
+                for (const j of [0, 4]) {
+                    const dx = reference.get(ids[j + 2])! - reference.get(ids[j])!;
+                    const dy = reference.get(ids[j + 3])! - reference.get(ids[j + 1])!;
+                    weight = Math.max(weight, dx * dx + dy * dy);
+                }
+            }
             for (const v of residual(
                 kind,
                 ids.map((id) => values.get(id)!),
                 internal,
             ))
-                total += v * v;
+                total += weight * v * v;
         }
         return total;
     }
@@ -251,14 +261,14 @@ export class EquationSystem {
         const tolerance = fine ? 1e-20 : 1e-14;
         for (let i = 0; i < (fine ? 48 : 16) && error > tolerance; i++) {
             const { delta } = this.linearize(current, true);
+            const score = this.error(current, current);
             let improved = false;
             for (let factor = 1; factor >= 1 / 1024; factor /= 2) {
                 const trial = new Map(current);
                 accumulate(trial, delta, factor);
-                const next = this.error(trial);
-                if (next < error) {
+                if (this.error(trial, current) < score) {
                     current = trial;
-                    error = next;
+                    error = this.error(current);
                     improved = true;
                     break;
                 }

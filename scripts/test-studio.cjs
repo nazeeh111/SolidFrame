@@ -16,6 +16,15 @@ async function run() {
                 .getByRole("button", { name: "Pocket plate", exact: true })
                 .click({ timeout: 120000 });
         await launch();
+        const icons = await page.evaluate(() => {
+            const paths = [...document.querySelectorAll('#solidframe-icons symbol path')];
+            return {
+                count: new Set(paths.map((path) => path.parentElement.id)).size,
+                empty: paths.filter((path) => !(path.getTotalLength() > 0)).length,
+            };
+        });
+        assert.equal(icons.count, 170);
+        assert.equal(icons.empty, 0);
         const dialog = page.locator("dialog[data-plate]");
         const field = (name) => dialog.locator("input[name=" + name + "]");
         const click = (id) => dialog.locator("#" + id).click();

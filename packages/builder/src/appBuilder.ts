@@ -116,7 +116,7 @@ export class AppBuilder {
 
             const ui = await import("@chili3d/ui");
             const app = document.getElementById("app") as HTMLElement;
-            this._window = new ui.MainWindow(await this.getRibbonTabs(), "iconfont.js", app);
+            this._window = new ui.MainWindow(await this.getRibbonTabs(), app);
         });
         return this;
     }

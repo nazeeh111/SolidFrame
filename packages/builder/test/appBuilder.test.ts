@@ -197,7 +197,7 @@ describe("AppBuilder", () => {
             await lastInit(builder)();
 
             expect(uiMock.mainWindowArgs.length).toBe(argsBefore + 1);
-            expect(uiMock.mainWindowArgs[argsBefore]).toEqual([DefaultRibbon, "iconfont.js", appDiv]);
+            expect(uiMock.mainWindowArgs[argsBefore]).toEqual([DefaultRibbon, appDiv]);
             expect((builder as any)._window).toBeInstanceOf(MainWindow);
 
             appDiv.remove();
