@@ -9,7 +9,7 @@ export const DefaultRibbon: RibbonTabProfile[] = [
         groups: [
             {
                 groupName: "ribbon.group.fabrication",
-                items: ["fabrication.create", "fabrication.edit"],
+                items: ["fabrication.create", "fabrication.edit", "plate.create", "plate.edit"],
             },
             {
                 groupName: "ribbon.group.draw",

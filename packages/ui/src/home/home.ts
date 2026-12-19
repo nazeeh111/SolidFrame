@@ -47,6 +47,7 @@ export class Home extends HTMLElement {
             div({ className: style.navigationLabel, textContent: "WORKSPACE" }),
             this.action("New document", "icon-plus", "doc.new", true),
             this.action(new Localize("command.fabrication.create"), "icon-box", "fabrication.create"),
+            this.action(new Localize("command.plate.create"), "icon-box", "plate.create"),
             this.action("Open document", "icon-folder", "doc.open"),
             this.action("Open sample fixture", "icon-box", "doc.sample"),
             this.app.activeView?.document
@@ -85,7 +86,7 @@ export class Home extends HTMLElement {
     private action(
         text: string | Localize,
         icon: string,
-        command: "doc.new" | "doc.open" | "doc.sample" | "fabrication.create",
+        command: "doc.new" | "doc.open" | "doc.sample" | "fabrication.create" | "plate.create",
         primary = false,
     ) {
         return button(
@@ -205,7 +206,6 @@ export class Home extends HTMLElement {
                 ),
                 div(
                     { className: style.footer },
-                    a({ href: "studio.html", textContent: "Part Studio · sketch, extrude and cut" }),
                     span({ textContent: "Editable project format: .cd" }),
                     span({ textContent: "No account required" }),
                 ),

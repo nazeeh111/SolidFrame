@@ -27,8 +27,6 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Build standalone studio
-        run: npm run build:studio
       - name: Test native CAD and application behavior
         shell: bash
         run: |
@@ -52,16 +50,14 @@ jobs:
           test -f dist/LICENSE.txt
           test -f dist/LICENSE-chili-wasm.txt
           test -n "$(find dist -name '*.wasm' -print -quit)"
-      - name: Review bracket spacing and build a real solid in Chrome
+      - name: Test plate round trip and bracket spacing in Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright-core@1.65.0 axe-core@4.12.1
           python3 -m http.server 8184 --bind 127.0.0.1 --directory dist &
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8184/ -o /dev/null
-          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-studio.cjs
-          cp -R build/studio dist/standalone
-          STUDIO_PATH=standalone/ NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-studio.cjs
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-studio.cjs 2> "$RUNNER_TEMP/plate.log" || { head -10 "$RUNNER_TEMP/plate.log" | while IFS= read -r line; do echo "::error::$line"; done; exit 1; }
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/test-spacing.cjs
       - name: Save spacing review screens
         if: always()

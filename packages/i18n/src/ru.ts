@@ -127,6 +127,8 @@ export default {
         "command.edit.redo": "Вернуть",
         "command.edit.undo": "Откатить",
         "command.fabrication.create": "Создать механическую деталь",
+        "command.plate.create": "Плита с карманами",
+        "command.plate.edit": "Изменить плиту",
         "command.fabrication.edit": "Редактировать механическую деталь",
         "command.file.export": "Экспорт",
         "command.file.import": "Импорт",

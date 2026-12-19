@@ -2,7 +2,7 @@
 
 **Browser CAD for parts you can revise.**
 
-Draw a constrained sketch, build a solid, and keep its dimensions editable. [Start Part Studio](https://nazeeh111.github.io/SolidFrame/studio.html) for rectangular parts or open the full workspace for .cd projects and OpenCascade tools.
+Draw a constrained sketch, build a solid, and keep its dimensions editable. Choose **Pocket plate** in the [workspace](https://nazeeh111.github.io/SolidFrame/) for rectangular parts. The sketch solver runs locally in TypeScript.
 
 [Open the bracket in SolidFrame](https://nazeeh111.github.io/SolidFrame/?model=https://raw.githubusercontent.com/nazeeh111/SolidFrame/refs/heads/main/docs/presentation/drilled-bracket.cd) · [Try the bracket workflow](docs/mechanical-parts.md#try-the-drilled-bracket) · [Engine reference](UPSTREAM_README.md)
 
@@ -22,13 +22,13 @@ The bracket stores its stock dimensions and two hole grids in one native part. [
 - **Mechanical parts:** dimensioned plates and right-angle brackets, coupled hole-layout validation, atomic edits and native-document persistence.
 - **Local projects:** undo/redo, browser snapshots, portable native documents and geometry exchange. No account or cloud service is required for normal CAD work.
 
-## Part Studio
+## Pocket plate
 
 Start with the 90 × 40 mm constrained sketch. Enter 12 for extrusion depth and apply dimensions. Add the default through cut. Change the stock width to 100 and apply, then undo. The volume returns to 39,360 mm³. Save the applied model as .sfpart, open it again and export STL. Draft fields are separate from the saved model.
 
-The rectangle is anchored at its lower left corner. Offsets measure from that corner. Leave cut depth empty for through cuts. For a pocket, enter a depth measured down from the top. Choose an existing cut to update or remove it. Up to 12 rectangular cuts must have positive separation and edge clearance. Dimensions use 0.01 mm increments. Use the full workspace for other profiles, .cd and STEP. The two native formats are separate.
+The rectangle is anchored at its lower left corner. Offsets measure from that corner. Leave cut depth empty for through cuts. For a pocket, enter a depth measured down from the top. Choose an existing cut to update or remove it. Up to 12 rectangular cuts must have positive separation and edge clearance. Dimensions use 0.01 mm increments. Choose **Apply to document** to add a native solid. Save a .cd project to keep it with other bodies. Select the solid and use **Edit pocket plate** to revise its features. You can also open older .sfpart files inside the editor.
 
-Run `npm run build:studio` with Node 24 and serve `build/studio/` over HTTP. This target needs no package install. Run `node scripts/check-studio.mjs` to check the geometry against independent fixtures. See the [component and distribution inventory](docs/components.md).
+Run `node scripts/check-studio.mjs` to check the geometry against independent fixtures. See the [component and distribution inventory](docs/components.md).
 
 ## Sketch to solid
 

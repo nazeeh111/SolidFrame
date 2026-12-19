@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { Timeline, blank, rebuild, stl } from "../public/studio/model.mjs";
+import { Timeline, blank, rebuild, stl } from "../packages/app/src/plate/model.mjs";
 import { verify } from "./verify-studio.mjs";
 const timeline = new Timeline();
 const stock = { ...blank, depth: 12 };

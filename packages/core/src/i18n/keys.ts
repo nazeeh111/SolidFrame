@@ -160,6 +160,8 @@ export const I18N_KEYS = [
     "command.edit.undo",
     "command.fabrication.create",
     "command.fabrication.edit",
+    "command.plate.create",
+    "command.plate.edit",
     "command.file.export",
     "command.file.import",
     "command.measure.angle",

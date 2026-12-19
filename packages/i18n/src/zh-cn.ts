@@ -165,6 +165,8 @@ export default {
         "command.edit.redo": "重做",
         "command.edit.undo": "撤销",
         "command.fabrication.create": "创建机械零件",
+        "command.plate.create": "开槽板",
+        "command.plate.edit": "编辑开槽板",
         "command.fabrication.edit": "编辑机械零件",
         "command.file.export": "导出",
         "command.file.import": "导入",

@@ -168,6 +168,8 @@ export default {
         "command.edit.redo": "Redo",
         "command.edit.undo": "Undo",
         "command.fabrication.create": "Create mechanical part",
+        "command.plate.create": "Pocket plate",
+        "command.plate.edit": "Edit pocket plate",
         "command.fabrication.edit": "Edit mechanical part",
         "command.file.export": "Export",
         "command.file.import": "Import",

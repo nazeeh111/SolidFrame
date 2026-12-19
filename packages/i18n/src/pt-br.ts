@@ -207,6 +207,8 @@ export default {
         "command.edit.redo": "Refazer",
         "command.edit.undo": "Desfazer",
         "command.fabrication.create": "Criar peça mecânica",
+        "command.plate.create": "Placa com cavidades",
+        "command.plate.edit": "Editar placa",
         "command.fabrication.edit": "Editar peça mecânica",
         "command.file.export": "Exportar",
         "command.file.import": "Importar",

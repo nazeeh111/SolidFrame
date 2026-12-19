@@ -254,7 +254,31 @@ export class EquationSystem {
             if (!improved) break;
         }
         if (!(error <= tolerance)) return { result: "Conflicting" };
-        this.values = current;
+        // Propagate exact datum coordinates through coincident endpoints.
+        // A residual near zero still leaves tiny gaps in downstream wires.
+        const pinned = new Map<number, number>();
+        const links = new Map<number, number[]>();
+        for (const { kind, ids } of this.constraints.values()) {
+            if (kind === K.Fix) {
+                pinned.set(ids[0], current.get(ids[2])!);
+                pinned.set(ids[1], current.get(ids[3])!);
+            }
+            if (kind === K.P2PCoincident) {
+                for (let i = 0; i < 4; i++) {
+                    const neighbors = links.get(ids[i]) ?? [];
+                    neighbors.push(ids[(i + 2) % 4]);
+                    links.set(ids[i], neighbors);
+                }
+            }
+        }
+        const exact = new Map(current);
+        for (const [id, value] of pinned) {
+            exact.set(id, value);
+            for (const neighbor of links.get(id) ?? []) {
+                if (!pinned.has(neighbor)) pinned.set(neighbor, value);
+            }
+        }
+        this.values = this.error(exact) <= tolerance ? exact : current;
         return { result: "Ok" };
     }
 }

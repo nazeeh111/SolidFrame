@@ -2,9 +2,9 @@
 
 Reviewed against repository base 2ce3447 and the locked npm graph on 2026-12-19.
 
-## Independent Part Studio
+## Pocket plates
 
-The standalone target copies the original browser modules, stylesheet, HTML, SolidFrame favicon and AGPL text. Its runtime uses browser APIs only. The model is a fixed-origin orthogonal rectangle with driving lengths and an ordered list of rectangular subtractions. It uses integer hundredths of a millimetre for boundary planes. Export triangulates exposed grid faces. The saved file stores the inputs, excluding session undo history. The standalone page links to corresponding source and the separate full workspace.
+The main application includes an orthogonal sketch and pocket editor. Its preview and STL generator split the model at feature boundaries in hundredths of a millimetre. Apply constructs a native solid and checks its shell and volume against the independent grid calculation. Native documents store the driving dimensions and cuts. The editor also reads and writes the original .sfpart format.
 
 ## Full workspace
 
@@ -14,4 +14,4 @@ The sketch engine now uses [SolidFrame equations](../packages/parametric/src/ske
 
 The [lockfile](../package-lock.json) lists 309 entries including workspace links, optional platforms and development tools. Rendering includes Three.js and three-mesh-bvh even though the workspace declares them as development dependencies. Other paths include JSZip for archives, elkjs (EPL-2.0) for visual programming and optional provider SDKs for AI. Recorded external license families include MIT, BSD, ISC, Apache, EPL, Zlib, Blue Oak, Unlicense and dual-license choices. Preserve package-specific notices with distributions. Lockfile metadata alone cannot establish provenance of individual assets or current vulnerability status.
 
-The unused Founder font had copyright metadata without an accompanying font grant. It and promotional assets were removed. The full workspace still uses the inherited SVG sprite and point texture. Separate provenance for those assets has not been established. The standalone target omits both, all npm libraries, compatibility plugins and WASM binaries.
+The unused Founder font had copyright metadata without an accompanying font grant. It and promotional assets were removed. The full workspace still uses the inherited SVG sprite and point texture. Separate provenance for those assets has not been established.

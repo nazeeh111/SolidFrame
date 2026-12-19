@@ -17,3 +17,4 @@ export * from "./modify";
 export * from "./redo";
 export * from "./undo";
 export * from "./workingPlane";
+export * from "../plate/plate";
